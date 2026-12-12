@@ -36,13 +36,6 @@ jobs:
                   registry: ${{ env.REGISTRY }}
                   username: ${{ github.actor }}
                   password: ${{ secrets.GITHUB_TOKEN }}
-            - name: Cache Docker layers
-              uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-              with:
-                  path: /tmp/.buildx-cache
-                  key: ${{ runner.os }}-buildx-${{ github.sha }}
-                  restore-keys: |
-                      ${{ runner.os }}-buildx-
             - name: Extract metadata (tags, labels) for Docker
               id: meta
               uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051
@@ -51,8 +44,8 @@ jobs:
             - name: Build and push
               uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
               with:
-                  cache-from: type=local,src=/tmp/.buildx-cache
-                  cache-to: type=local,dest=/tmp/.buildx-cache-new
+                  cache-from: type=gha
+                  cache-to: type=gha,mode=max
                   context: .
                   file: ./Dockerfile
                   platforms: ${{ matrix.architectures }}
