@@ -1,0 +1,99 @@
+---
+---
+<section class="intro" aria-labelledby="intro-title">
+	<div class="intro-copy">
+		<p class="eyebrow">Independent systems journal</p>
+		<h1 id="intro-title">metalops<span class="dot">.</span>dev</h1>
+		<p class="tagline">Independent infrastructure engineering, from bare metal to distributed systems. Technical writing and practical research for systems that are understandable, measurable, and under the operator’s control.</p>
+		<p class="motto">Build. Measure.<br />Break. Understand.</p>
+	</div>
+	<svg class="engraving" viewBox="0 0 240 300" fill="none" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+		<defs>
+			<pattern id="monolith-hatch" width="4" height="4" patternUnits="userSpaceOnUse">
+				<path d="M0 4L4 0" stroke="currentColor" stroke-width=".55" />
+			</pattern>
+			<pattern id="monolith-shadow" width="5" height="5" patternUnits="userSpaceOnUse">
+				<path d="M0 0L5 5M0 5L5 0" stroke="currentColor" stroke-width=".45" />
+			</pattern>
+		</defs>
+		<g stroke="currentColor" stroke-width=".8" stroke-linejoin="round">
+			<circle cx="120" cy="119" r="91" stroke-dasharray="1 4" />
+			<circle cx="120" cy="119" r="83" />
+			<circle cx="120" cy="119" r="76" opacity=".55" />
+			<path d="M120 12L124 22L120 32L116 22Z M19 119L25 115L31 119L25 123Z M209 119L215 115L221 119L215 123Z" />
+			<path d="M48 80A80 80 0 0 1 192 80M48 158A80 80 0 0 0 192 158" opacity=".4" />
+			<path d="M0 239L40 205L55 217L91 187L123 218L168 192L190 211L214 200L240 232 M0 257L41 230L72 250L96 230L132 252L181 225L240 254" />
+			<path d="M3 263L43 247L70 261M169 259L193 242L238 268M5 276L53 269L78 278M164 278L206 268L235 280" opacity=".65" />
+			<path d="M82 254L91 81L120 48L149 81L158 254Z" fill="url(#monolith-hatch)" stroke-width="1.2" />
+			<path d="M120 48L120 254L158 254L149 81Z" fill="url(#monolith-shadow)" />
+			<path d="M103 103L105 226M110 94L111 232M130 101L137 226M142 123L146 233" opacity=".8" />
+			<path d="M77 254H163L174 267H66Z M64 268H176L185 278H55Z" fill="url(#monolith-hatch)" />
+			<path d="M38 284H202M63 290H177M90 296H150" opacity=".6" />
+			<path d="M47 54L49 59L54 61L49 63L47 68L45 63L40 61L45 59Z M193 52L195 56L199 58L195 60L193 64L191 60L187 58L191 56Z" />
+		</g>
+	</svg>
+</section>
+<div class="ornament" aria-hidden="true"><span></span><i></i><span></span></div>
+
+<style>
+	.intro {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 11rem);
+		gap: 1rem;
+		align-items: center;
+		padding: 1.5rem 0 2rem;
+	}
+	.intro-copy { min-width: 0; }
+	.eyebrow {
+		margin: 0 0 1rem;
+		font-family: var(--font-mono);
+		font-size: 0.68rem;
+		text-transform: uppercase;
+		letter-spacing: .11em;
+		color: var(--accent);
+	}
+	h1 {
+		font-size: clamp(2.25rem, 5vw, 3.2rem);
+		margin: 0 0 1rem;
+		line-height: 1.1;
+		letter-spacing: -.04em;
+		overflow-wrap: anywhere;
+	}
+	.dot { color: var(--accent); }
+	.tagline {
+		color: var(--muted);
+		margin: 0;
+		font-size: 1.05rem;
+		line-height: 1.75;
+	}
+	.motto {
+		margin: 1.5rem 0 0;
+		font-family: "Cinzel", Georgia, serif;
+		font-size: 1.25rem;
+		font-weight: 700;
+		line-height: 1.5;
+		color: var(--accent);
+	}
+	.engraving {
+		display: block;
+		width: 100%;
+		height: auto;
+		color: var(--accent);
+		opacity: .62;
+		pointer-events: none;
+		user-select: none;
+	}
+	.ornament { display: flex; align-items: center; gap: .8rem; color: var(--accent); margin-bottom: 2.75rem; }
+	.ornament span { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, currentColor); opacity: .5; }
+	.ornament span:last-child { transform: scaleX(-1); }
+	.ornament i { width: .55rem; height: .55rem; border: 1px solid currentColor; transform: rotate(45deg); }
+	@media (max-width: 600px) {
+		.intro { grid-template-columns: minmax(0, 1fr); padding-top: .5rem; gap: .5rem; }
+		.engraving { width: 6.5rem; justify-self: end; margin-top: 0; }
+		.tagline { font-size: 1rem; }
+		.ornament { margin-bottom: 2rem; }
+	}
+	@media (max-width: 360px) {
+		.engraving { margin-top: 0; justify-self: center; }
+	}
+</style>

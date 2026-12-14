@@ -200,9 +200,10 @@ if (pathSegments.length > 0) {
 <!-- Theme initialization - runs before page renders to prevent flash -->
 <script is:inline>
 	(function() {
-		const savedTheme = localStorage.getItem('theme');
+		let savedTheme = null;
+		try { savedTheme = localStorage.getItem('theme'); } catch { /* Storage may be unavailable. */ }
 		const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-		const theme = savedTheme || (prefersDark ? 'dark' : 'light');
+		const theme = savedTheme === 'dark' || savedTheme === 'light' ? savedTheme : (prefersDark ? 'dark' : 'light');
 
 		if (theme === 'dark') {
 			document.documentElement.classList.add('dark-mode');
