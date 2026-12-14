@@ -9,16 +9,16 @@ import { SITE_TITLE } from "../consts";
 			<span class="logo-symbol">M/</span>
 			{SITE_TITLE}
 		</a>
-		<button class="mobile-menu-toggle" aria-label="Toggle navigation" aria-expanded="false">
+		<button class="mobile-menu-toggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="primary-navigation">
 			<span></span><span></span><span></span>
 		</button>
-		<div class="nav-links">
+		<div class="nav-links" id="primary-navigation">
 			<a href="/blog">blog</a>
 			<a href="/tags">tags</a>
 			<a href="/archive">archive</a>
 			<a href="/about">about</a>
 			<div class="nav-separator"></div>
-			<button id="theme-toggle" class="theme-toggle" aria-label="Toggle dark mode">
+			<button id="theme-toggle" class="theme-toggle" aria-label="Toggle dark mode" aria-pressed="false">
 				<span class="theme-icon">☽</span>
 			</button>
 			<a href={siteConfig.social.github} target="_blank" rel="noopener" class="github-link" aria-label="GitHub" title="GitHub">
@@ -79,6 +79,8 @@ import { SITE_TITLE } from "../consts";
 		display: none;
 		margin-left: auto;
 		padding: 0.35rem;
+		min-width: 44px;
+		min-height: 44px;
 		background: none;
 		border: 1px solid transparent;
 		color: var(--muted);
@@ -115,18 +117,21 @@ import { SITE_TITLE } from "../consts";
 		position: absolute;
 		bottom: -2px;
 		left: 0;
-		width: 0;
+		width: 100%;
+		transform: scaleX(0);
+		transform-origin: left;
 		height: 1.5px;
 		background: var(--accent);
-		transition: width 0.2s ease;
+		transition: transform 150ms var(--ease-out);
 	}
 	.nav-links a:hover {
 		color: var(--fg);
 		background: none;
 	}
-	.nav-links a:hover::after {
-		width: 100%;
+	@media (hover: hover) and (pointer: fine) {
+		.nav-links a:hover::after { transform: scaleX(1); }
 	}
+	.nav-links a:focus-visible::after { transform: scaleX(1); }
 	.nav-links a.github-link::after {
 		display: none;
 	}
@@ -152,7 +157,7 @@ import { SITE_TITLE } from "../consts";
 	}
 	.theme-icon {
 		display: inline-block;
-		transition: transform 0.3s ease;
+		transition: none;
 	}
 	.github-link {
 		display: flex;
@@ -197,6 +202,7 @@ import { SITE_TITLE } from "../consts";
 		.nav-links > .theme-toggle,
 		.nav-links > .github-link {
 			padding: 0.65rem 0;
+			min-height: 44px;
 		}
 		.nav-links > .nav-separator {
 			display: block;
@@ -204,6 +210,7 @@ import { SITE_TITLE } from "../consts";
 			height: 1px;
 			margin: 0.35rem 0;
 		}
+		.nav-links > .github-link { width: 100%; height: auto; justify-content: flex-start; }
 		.mobile-menu-toggle {
 			display: block;
 		}
@@ -211,16 +218,23 @@ import { SITE_TITLE } from "../consts";
 </style>
 
 <script>
+	const initializedThemeToggles = new WeakSet<Element>();
+	const initializedMenus = new WeakSet<Element>();
+
 	function initThemeToggle() {
 		const toggle = document.getElementById('theme-toggle');
 		const html = document.documentElement;
 		const icon = toggle?.querySelector('.theme-icon') as HTMLElement | null;
+		if (!toggle || initializedThemeToggles.has(toggle)) return;
+		initializedThemeToggles.add(toggle);
+		toggle.setAttribute('aria-pressed', String(html.classList.contains('dark-mode')));
 
 		toggle?.addEventListener('click', () => {
 			const isDark = html.classList.toggle('dark-mode');
 			html.style.colorScheme = isDark ? 'dark' : 'light';
 			html.setAttribute('data-theme', isDark ? 'github-dark' : 'github-light');
-			localStorage.setItem('theme', isDark ? 'dark' : 'light');
+			try { localStorage.setItem('theme', isDark ? 'dark' : 'light'); } catch { /* Theme still works without storage. */ }
+			toggle.setAttribute('aria-pressed', String(isDark));
 
 			if (icon) {
 				icon.textContent = isDark ? '☽' : '☀';
@@ -238,11 +252,19 @@ import { SITE_TITLE } from "../consts";
 	function initMobileMenu() {
 		const toggle = document.querySelector('.mobile-menu-toggle') as HTMLElement | null;
 		const links = document.querySelector('.nav-links') as HTMLElement | null;
-		if (!toggle || !links) return;
+		if (!toggle || !links || initializedMenus.has(toggle)) return;
+		initializedMenus.add(toggle);
 
 		toggle.addEventListener('click', () => {
 			const isOpen = links.classList.toggle('mobile-open');
 			toggle.setAttribute('aria-expanded', String(isOpen));
+		});
+		toggle.closest('nav')?.addEventListener('keydown', (event) => {
+			if (event.key === 'Escape' && links.classList.contains('mobile-open')) {
+				links.classList.remove('mobile-open');
+				toggle.setAttribute('aria-expanded', 'false');
+				toggle.focus();
+			}
 		});
 	}
 
