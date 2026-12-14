@@ -3,6 +3,7 @@ import { getCollection } from "astro:content";
 import BaseHead from "../components/BaseHead.astro";
 import Footer from "../components/Footer.astro";
 import Header from "../components/Header.astro";
+import Hero from "../components/Hero.astro";
 import PostList from "../components/PostList.astro";
 import { SITE_DESCRIPTION, SITE_TITLE } from "../consts";
 
@@ -23,13 +24,7 @@ const posts = (
 		<a href="#main-content" class="skip-link">Skip to main content</a>
 		<Header />
 		<main id="main-content">
-			<section class="intro">
-				<h1>metalops<span class="dot">.</span>dev</h1>
-				<p class="tagline">
-				Independent infrastructure engineering, from bare metal to distributed systems. Technical writing and practical research for systems that are understandable, measurable, and under the operator’s control.
-				</p>
-				<p class="motto">Build. Measure.<br />Break. Understand.</p>
-			</section>
+			<Hero />
 
 			<section class="posts">
 				<div class="section-header">
@@ -44,66 +39,6 @@ const posts = (
 </html>
 
 <style>
-	.intro {
-		margin-bottom: 4rem;
-		padding-bottom: 2rem;
-		border-bottom: 1px solid var(--accent);
-		position: relative;
-	}
-
-	.intro::before {
-		content: "†";
-		position: absolute;
-		right: 0;
-		top: -0.5rem;
-		font-size: 8rem;
-		color: var(--accent);
-		opacity: 0.1;
-		line-height: 1;
-		font-family: "Cinzel", "Georgia", "Times New Roman", serif;
-		pointer-events: none;
-		user-select: none;
-	}
-
-	html.dark-mode .intro::before {
-		color: var(--accent-light);
-		opacity: 0.14;
-		text-shadow: 0 0 24px var(--accent-muted);
-	}
-
-	.intro::after {
-		content: "";
-		position: absolute;
-		bottom: -1px;
-		left: 0;
-		right: 0;
-		height: 1px;
-		background: linear-gradient(90deg, var(--accent), transparent 80%);
-	}
-	.intro h1 {
-		font-size: 3rem;
-		margin: 0 0 1rem 0;
-		line-height: 1.1;
-		letter-spacing: -0.04em;
-	}
-	.dot {
-		color: var(--accent);
-	}
-	.tagline {
-		color: var(--muted);
-		margin: 0;
-		font-size: 1.1rem;
-		line-height: 1.7;
-		max-width: 520px;
-	}
-	.motto {
-		margin: 1.5rem 0 0;
-		font-family: "Cinzel", "Georgia", serif;
-		font-size: 1.2rem;
-		font-weight: 700;
-		line-height: 1.5;
-		color: var(--accent);
-	}
 	.section-header {
 		display: flex;
 		align-items: baseline;
@@ -127,17 +62,9 @@ const posts = (
 		font-size: 0.85rem;
 		color: var(--accent);
 		border-bottom: none;
-		transition: gap 0.2s;
+		transition: color var(--transition);
 	}
 	.all-posts:hover {
 		color: var(--accent-light);
-	}
-	@media (max-width: 600px) {
-		.intro h1 {
-			font-size: 2.25rem;
-		}
-		.tagline {
-			font-size: 1rem;
-		}
 	}
 </style>
