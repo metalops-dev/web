@@ -18,7 +18,8 @@
 	--shadow-lg:
 		0 4px 16px rgba(45, 31, 26, 0.08), 0 8px 32px rgba(45, 31, 26, 0.04);
 	--radius: 6px;
-	--transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+	--transition: 150ms ease;
+	--ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 	--font-mono: "JetBrains Mono", "SF Mono", "Fira Code", monospace;
 	--accent-portfolio: #00e68a;
 	--z-overlay: 10;
@@ -48,7 +49,7 @@ html.dark-mode {
 }
 
 html {
-	scroll-behavior: smooth;
+	scroll-behavior: auto;
 }
 
 ::selection {
@@ -239,10 +240,6 @@ img {
 	transition: box-shadow var(--transition);
 }
 
-img:hover {
-	box-shadow: var(--shadow-lg);
-}
-
 .prose code:not(pre code) {
 	font-family: "JetBrains Mono", "SF Mono", "Fira Code", monospace;
 	padding: 0.2em 0.45em;
@@ -262,12 +259,6 @@ img:hover {
 	line-height: 1.6;
 	box-shadow: var(--shadow);
 	transition: box-shadow var(--transition);
-}
-
-.prose pre:hover {
-	box-shadow:
-		var(--shadow),
-		0 0 20px var(--accent-muted);
 }
 
 .prose pre > code {
@@ -313,7 +304,7 @@ hr {
 }
 
 hr::before {
-	content: "† ═══ ═══ ═══ †";
+	content: "─── ◇ ───";
 	display: block;
 	color: var(--accent);
 	font-size: 0.7rem;
@@ -321,21 +312,7 @@ hr::before {
 	opacity: 0.35;
 }
 
-/* Fade-in animation for page content */
-@keyframes fadeInUp {
-	from {
-		opacity: 0;
-		transform: translateY(12px);
-	}
-	to {
-		opacity: 1;
-		transform: translateY(0);
-	}
-}
-
-main {
-	animation: fadeInUp 0.4s ease-out;
-}
+/* Content is immediately visible; motion is reserved for feedback. */
 
 /* Respect reduced motion preferences */
 @media (prefers-reduced-motion: reduce) {
