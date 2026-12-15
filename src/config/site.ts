@@ -1,3 +1,5 @@
+import { person } from "./identity";
+
 export const siteConfig = {
 	url: "https://metalops.dev",
 	name: "metalops",
@@ -9,10 +11,13 @@ export const siteConfig = {
 	description:
 		"Independent infrastructure engineering, from bare metal to distributed systems. Technical articles, practical research and reproducible systems investigations.",
 	author: {
-		name: "Adrian Villanueva",
-		url: "https://adrianvillanueva.com",
+		name: person.name,
+		url: person.url,
+		id: person.id,
+		jobTitle: person.jobTitle,
+		profiles: person.profiles,
 		email: "av@metalops.dev",
-		github: "metalops-dev",
+		github: new URL(person.profiles.github).pathname.slice(1),
 	},
 	analytics: {
 		siteId: "5f5a32bb6aa9",

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "revision": 1,
+  "person": {
+    "id": "https://adrianvillanueva.com/#person",
+    "name": "Adrian Villanueva Martinez",
+    "alternateName": "Adrian Villanueva",
+    "url": "https://adrianvillanueva.com/",
+    "jobTitle": "Software Engineer",
+    "profiles": {
+      "github": "https://github.com/adrianvillanueva997",
+      "linkedin": "https://www.linkedin.com/in/adrian-villanueva-martinez/"
+    }
+  }
+}

@@ -8,7 +8,9 @@
 		"preview": "astro preview",
 		"test": "vitest",
 		"test:ui": "vitest ",
-		"astro": "astro"
+		"astro": "astro",
+		"sync:identity": "node scripts/sync-identity.mjs",
+		"check:identity": "node scripts/sync-identity.mjs --check"
 	},
 	"dependencies": {
 		"@astrojs/check": "0.9.12",

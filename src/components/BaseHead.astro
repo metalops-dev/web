@@ -1,6 +1,7 @@
 ---
 import "../styles/global.css";
 import { siteConfig } from "../config/site";
+import { personSchema } from "../config/identity";
 import { SITE_DESCRIPTION, SITE_TITLE } from "../consts";
 import { socialImagePath, serializeJsonLd } from "../config/seo";
 
@@ -32,13 +33,14 @@ const {
 const ogImageURL = new URL(image ?? (noindex ? siteConfig.defaultOgImage : socialImagePath(path)), Astro.site).toString();
 const pageTitle = path === "/" || title.endsWith(` | ${SITE_TITLE}`) ? title : `${title} | ${SITE_TITLE}`;
 
+const websiteId = new URL("/#website", Astro.site).href;
 const jsonLd =
 	type === "article"
 		? {
 				"@context": "https://schema.org",
 				"@type": "BlogPosting",
 				"inLanguage": siteConfig.language,
-				"isPartOf": { "@id": new URL("/#website", Astro.site).href },
+				"isPartOf": { "@id": websiteId },
 				headline: title,
 				description: description,
 				image: ogImageURL,
@@ -46,16 +48,8 @@ const jsonLd =
 				datePublished: publishedTime?.toISOString(),
 				dateModified:
 					modifiedTime?.toISOString(),
-				author: {
-					"@type": "Person",
-					name: siteConfig.author.name,
-					url: siteConfig.author.url,
-				},
-				publisher: {
-					"@type": "Person",
-					name: siteConfig.author.name,
-					url: siteConfig.author.url,
-				},
+				author: personSchema,
+				publisher: { "@id": personSchema["@id"] },
 				keywords: tags.join(", "),
 				mainEntityOfPage: {
 					"@type": "WebPage",
@@ -65,11 +59,11 @@ const jsonLd =
 		: {
 				"@context": "https://schema.org",
 				"@type": "WebSite",
-				"@id": new URL("/#website", Astro.site).href,
+				"@id": websiteId,
 				name: siteConfig.name,
 				alternateName: siteConfig.alternateName,
 				inLanguage: siteConfig.language,
-				publisher: { "@type": "Person", name: siteConfig.author.name, url: siteConfig.author.url },
+				publisher: personSchema,
 				description: SITE_DESCRIPTION,
 				url: Astro.site,
 			};
@@ -207,6 +201,7 @@ if (pathSegments.length > 0) {
 <!-- JSON-LD Structured Data -->
 {!noindex && breadcrumbJsonLd && <script type="application/ld+json" set:html={serializeJsonLd(breadcrumbJsonLd)} />}
 {!noindex && (type === "article" || path === "/") && <script type="application/ld+json" set:html={serializeJsonLd(jsonLd)} />}
+{!noindex && path === "/about" && <script type="application/ld+json" set:html={serializeJsonLd({ "@context": "https://schema.org", "@type": "AboutPage", "@id": `${canonicalURL.href}#webpage`, url: canonicalURL.href, name: title, description, isPartOf: { "@id": websiteId }, mainEntity: personSchema })} />}
 
 <!-- Theme initialization - runs before page renders to prevent flash -->
 <script is:inline>

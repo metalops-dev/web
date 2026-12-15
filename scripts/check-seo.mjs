@@ -4,6 +4,7 @@ import { join } from "node:path";
 
 const root = "dist";
 const origin = "https://metalops.dev";
+const { person } = JSON.parse(readFileSync("src/config/identity.v1.json", "utf8"));
 const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
 	entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)]
 );
@@ -25,6 +26,17 @@ for (const file of pages) {
 	assert.equal(url.origin, origin, `Noncanonical OG origin: ${file}`);
 	assert.ok(existsSync(join(root, decodeURIComponent(url.pathname))), `Missing generated OG asset: ${image}`);
 	assert.equal(metadata(html, "og:site_name"), "metalops");
+	const jsonLd = [...html.matchAll(/<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi)].map(m => JSON.parse(m[1]));
+	for (const item of jsonLd) {
+		const node = item["@type"] === "BlogPosting" ? item.author : item["@type"] === "WebSite" ? item.publisher : item["@type"] === "AboutPage" ? item.mainEntity : null;
+		if (node) {
+			assert.equal(node["@id"], person.id);
+			assert.equal(node.name, person.name);
+			assert.deepEqual(node.sameAs, [person.profiles.github, person.profiles.linkedin]);
+		}
+	}
+	if (file === join(root, "index.html")) assert.ok(jsonLd.some(item => item["@type"] === "WebSite"));
+	if (file.startsWith(join(root, "blog") + "/") && file !== join(root, "blog/index.html")) assert.ok(jsonLd.some(item => item["@type"] === "BlogPosting"));
 	if (metadata(html, "robots")?.includes("noindex")) {
 		const path = file.slice(root.length).replace(/index\.html$/, "").replace(/^\/404\.html$/, "/404");
 		assert.ok(!sitemap.includes(`<loc>${origin}${path}</loc>`), `Noindex page in sitemap: ${file}`);
