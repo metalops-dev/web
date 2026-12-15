@@ -29,13 +29,15 @@ for (const file of pages) {
 	const jsonLd = [...html.matchAll(/<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi)].map(m => JSON.parse(m[1]));
 	for (const item of jsonLd) {
 		const node = item["@type"] === "BlogPosting" ? item.author : item["@type"] === "WebSite" ? item.publisher : item["@type"] === "AboutPage" ? item.mainEntity : null;
-		if (node) {
+		if (["BlogPosting", "WebSite", "AboutPage"].includes(item["@type"])) {
+			assert.ok(node, "Missing canonical person in structured data");
 			assert.equal(node["@id"], person.id);
 			assert.equal(node.name, person.name);
 			assert.deepEqual(node.sameAs, [person.profiles.github, person.profiles.linkedin]);
 		}
 	}
-	if (file === join(root, "index.html")) assert.ok(jsonLd.some(item => item["@type"] === "WebSite"));
+	if (file === join(root, "index.html")) assert.ok(jsonLd.some(item => item["@type"] === "WebSite" && item["@id"] === `${origin}/#website`));
+	if (file === join(root, "about/index.html")) assert.ok(jsonLd.some(item => item["@type"] === "AboutPage"));
 	if (file.startsWith(join(root, "blog") + "/") && file !== join(root, "blog/index.html")) assert.ok(jsonLd.some(item => item["@type"] === "BlogPosting"));
 	if (metadata(html, "robots")?.includes("noindex")) {
 		const path = file.slice(root.length).replace(/index\.html$/, "").replace(/^\/404\.html$/, "/404");
