@@ -8,5 +8,5 @@ export function socialImagePath(pathname: string): string {
 }
 
 export function serializeJsonLd(value: unknown): string {
-	return JSON.stringify(value).replace(/</g, "\\u003c");
+	return (JSON.stringify(value) ?? "null").replace(/</g, "\\u003c");
 }

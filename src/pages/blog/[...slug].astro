@@ -23,6 +23,7 @@ export async function getStaticPaths() {
 						post.data.tags.includes(tag),
 					).length,
 				}))
+				.filter((candidate) => candidate.score > 0)
 				.sort(
 					(a, b) =>
 						b.score - a.score ||

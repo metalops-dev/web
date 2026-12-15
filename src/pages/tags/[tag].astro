@@ -36,12 +36,20 @@ interface Props {
 }
 
 const { tag, posts } = Astro.props;
+const topic = tag.replace(/-/g, " ");
+const topicDescriptions: Record<string, string> = {
+	postgresql: "Technical articles about PostgreSQL, database infrastructure and secure connections.",
+	rust: "Technical articles about Rust, systems programming and practical parsing tools.",
+	devops: "Practical infrastructure engineering, automation and operational lessons.",
+	"data-engineering": "Practical data engineering articles, pipelines and automation experiments.",
+};
+const description = topicDescriptions[tag] ?? `Technical articles about ${topic} on MetalOps.`;
 ---
 
 <!doctype html>
 <html lang="en">
 	<head>
-		<BaseHead title={`#${tag} | ${SITE_TITLE}`} description={`Posts tagged with ${tag}`} />
+		<BaseHead title={`${topic} articles | ${SITE_TITLE}`} description={description} />
 	</head>
 	<body>
 		<Header />
@@ -49,6 +57,7 @@ const { tag, posts } = Astro.props;
 			<header class="tag-header">
 				<a href="/tags" class="back">† all tags</a>
 				<h1>#{tag}</h1>
+				<p>{description}</p>
 				<p class="count">{posts.length} post{posts.length !== 1 ? 's' : ''}</p>
 			</header>
 			<PostList posts={posts} />

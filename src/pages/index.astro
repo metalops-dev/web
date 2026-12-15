@@ -9,6 +9,13 @@ import { SITE_DESCRIPTION } from "../consts";
 import { siteConfig } from "../config/site";
 
 const allPosts = await getCollection("blog");
+const publishedTags = new Set(allPosts.filter((post) => !post.data.draft).flatMap((post) => post.data.tags));
+const topics = [
+	{ tag: "postgresql", label: "PostgreSQL and databases" },
+	{ tag: "rust", label: "Rust and systems programming" },
+	{ tag: "devops", label: "Infrastructure engineering" },
+	{ tag: "data-engineering", label: "Data engineering" },
+].filter(({ tag }) => publishedTags.has(tag));
 const posts = (
 	import.meta.env.PROD ? allPosts.filter((post) => !post.data.draft) : allPosts
 )
@@ -34,12 +41,23 @@ const posts = (
 				</div>
 				<PostList posts={posts} showDescription={true} />
 			</section>
+			{topics.length > 0 && (
+				<section class="discovery" aria-labelledby="topics-title">
+					<h2 id="topics-title">Explore published topics</h2>
+					<ul>{topics.map(({ tag, label }) => <li><a href={`/tags/${tag}/`}>{label}</a></li>)}</ul>
+					<p>Follow new technical articles via <a href="/rss.xml">RSS</a> or explore the <a href="/about/">engineering philosophy behind MetalOps</a>.</p>
+				</section>
+			)}
 		</main>
 		<Footer />
 	</body>
 </html>
 
 <style>
+	.discovery { margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }
+	.discovery ul { padding-left: 1.25rem; }
+	.discovery li { margin: .35rem 0; }
+	.discovery p { color: var(--muted); font-size: .9rem; }
 	.section-header {
 		display: flex;
 		align-items: baseline;

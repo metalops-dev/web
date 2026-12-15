@@ -29,7 +29,7 @@ const {
 	noindex = false,
 } = Astro.props;
 
-const ogImageURL = new URL(image ?? socialImagePath(path), Astro.site).toString();
+const ogImageURL = new URL(image ?? (noindex ? siteConfig.defaultOgImage : socialImagePath(path)), Astro.site).toString();
 const pageTitle = path === "/" || title.endsWith(` | ${SITE_TITLE}`) ? title : `${title} | ${SITE_TITLE}`;
 
 const jsonLd =
@@ -186,7 +186,7 @@ if (pathSegments.length > 0) {
 <meta property="og:site_name" content={siteConfig.name} />
 <meta property="og:locale" content="en_US" />
 <meta property="og:url" content={canonicalURL} />
-<meta property="og:title" content={title} />
+<meta property="og:title" content={pageTitle} />
 <meta property="og:description" content={description} />
 <meta property="og:image" content={ogImageURL} />
 <meta property="og:image:alt" content={`${title} — ${siteConfig.name}`} />
@@ -199,7 +199,7 @@ if (pathSegments.length > 0) {
 <!-- Twitter -->
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:url" content={canonicalURL} />
-<meta name="twitter:title" content={title} />
+<meta name="twitter:title" content={pageTitle} />
 <meta name="twitter:description" content={description} />
 <meta name="twitter:image" content={ogImageURL} />
 <meta name="twitter:image:alt" content={`${title} — ${siteConfig.name}`} />
