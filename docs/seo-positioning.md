@@ -4,7 +4,7 @@ Date: 2026-12-15. Framework: Marketing Skills SEO Audit, Site Architecture, Prod
 
 ## Positioning
 
-MetalOps (site name: metalops.dev) is Adrian Villanueva's independent engineering practice and technical publication. The audience is systems and infrastructure practitioners and technical learners. The editorial promise is practical understanding and reproducible findings, not general tech news or a consulting offer. Retain "Build. Measure. Break. Understand." and the existing visual identity.
+MetalOps (preferred site name: metalops; domain: metalops.dev) is Adrian Villanueva's independent engineering practice and technical publication. The audience is systems and infrastructure practitioners and technical learners. The editorial promise is practical understanding and reproducible findings, not general tech news or a consulting offer. Retain "Build. Measure. Break. Understand." and the existing visual identity.
 
 Evidence: PRODUCT.md, the published PostgreSQL/Traefik, Fail2Ban/Rust and photo pipeline articles, and the About page. The identity proposal identifies five long-term pillars (systems, infrastructure, distributed systems/data, reliability, AI infrastructure). Treat future work as a plan, not evidence of expertise or published projects.
 

@@ -1,10 +1,10 @@
 export const siteConfig = {
 	url: "https://metalops.dev",
-	name: "metalops.dev",
-	title: "metalops.dev",
-	alternateName: "MetalOps",
+	name: "metalops",
+	title: "metalops",
+	alternateName: "metalops.dev",
 	language: "en",
-	homeTitle: "MetalOps | Infrastructure & Systems Engineering",
+	homeTitle: "metalops | Infrastructure & Systems Engineering",
 	defaultOgImage: "/og/home.png",
 	description:
 		"Independent infrastructure engineering, from bare metal to distributed systems. Technical articles, practical research and reproducible systems investigations.",

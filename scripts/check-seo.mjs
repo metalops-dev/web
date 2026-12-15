@@ -24,7 +24,7 @@ for (const file of pages) {
 	const url = new URL(image);
 	assert.equal(url.origin, origin, `Noncanonical OG origin: ${file}`);
 	assert.ok(existsSync(join(root, decodeURIComponent(url.pathname))), `Missing generated OG asset: ${image}`);
-	assert.equal(metadata(html, "og:site_name"), "metalops.dev");
+	assert.equal(metadata(html, "og:site_name"), "metalops");
 	if (metadata(html, "robots")?.includes("noindex")) {
 		const path = file.slice(root.length).replace(/index\.html$/, "").replace(/^\/404\.html$/, "/404");
 		assert.ok(!sitemap.includes(`<loc>${origin}${path}</loc>`), `Noindex page in sitemap: ${file}`);
