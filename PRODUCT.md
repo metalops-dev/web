@@ -32,7 +32,7 @@ The existing site is an Astro-based technical publication with articles, tags, s
 
 ## Brand Commitments
 
-- Name: MetalOps / metalops.dev.
+- Preferred site name: metalops. Domain: metalops.dev. MetalOps may be used in prose.
 - Independent and personal: MetalOps sits between an individual publication and an independent engineering practice; Adrian is visibly associated with it.
 - Working ethos: build, measure, break, understand.
 

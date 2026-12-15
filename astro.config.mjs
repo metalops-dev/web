@@ -33,7 +33,13 @@ export default defineConfig({
 			},
 		}), // https://shiki.style/languages
 		mdx(),
-		sitemap(),
+		sitemap({
+			// Series is currently a draft-only archive; restore sitemap inclusion when a series ships.
+			filter: (page) => {
+				const path = new URL(page).pathname.replace(/\/$/, "");
+				return !["/404", "/404.html", "/series"].includes(path) && !path.startsWith("/og/");
+			},
+		}),
 		mermaid(),
 		robotsTxt(),
 		icon(),

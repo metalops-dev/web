@@ -3,12 +3,13 @@ import BaseHead from "../components/BaseHead.astro";
 import Footer from "../components/Footer.astro";
 import Header from "../components/Header.astro";
 import { SITE_TITLE } from "../consts";
+import { siteConfig } from "../config/site";
 ---
 
 <!doctype html>
 <html lang="en">
 	<head>
-		<BaseHead title={`About | ${SITE_TITLE}`} description="About metalops.dev" />
+		<BaseHead title={`About | ${SITE_TITLE}`} description={`metalops is ${siteConfig.author.name}’s independent engineering practice and technical publication, from bare metal to distributed systems.`} />
 	</head>
 	<body>
 		<a href="#main-content" class="skip-link">Skip to main content</a>
@@ -16,7 +17,7 @@ import { SITE_TITLE } from "../consts";
 		<main id="main-content">
 			<article class="page-article">
 				<header>
-					<h1>About metalops<span class="dot">.</span>dev</h1>
+					<h1>About metalops</h1>
 					<p class="subtitle">
 						Independent infrastructure engineering, from bare metal to distributed systems.
 					</p>
@@ -25,7 +26,7 @@ import { SITE_TITLE } from "../consts";
 				<div class="content">
 					<div class="manifesto">
 						<p>
-							<strong>MetalOps</strong> is Adrian Villanueva’s independent engineering practice and technical publication.
+							<strong>metalops</strong> is <a href={siteConfig.author.url} rel="author">{siteConfig.author.name}</a>’s independent engineering practice and technical publication.
 							Build, measure, break, understand: infrastructure should be understandable, measurable,
 							recoverable, and under the operator’s control.
 						</p>
@@ -46,11 +47,12 @@ import { SITE_TITLE } from "../consts";
 						<li>AI infrastructure</li>
 					</ul>
 
+					<p>Browse <a href="/blog/">published technical work</a> or visit the <a href="https://github.com/metalops-dev">MetalOps GitHub organization</a>. Follow new writing through <a href="/rss.xml">RSS</a>.</p>
 					<hr />
 
 					<div class="callout">
 						<p>
-							Find me on <a href="https://adrianvillanueva.com" target="_blank" rel="noopener">adrianvillanueva.com</a>
+							Find me on <a href={siteConfig.author.url} rel="author">adrianvillanueva.com</a>, <a href={siteConfig.author.profiles.github}>GitHub</a> and <a href={siteConfig.author.profiles.linkedin}>LinkedIn</a>.
 						</p>
 					</div>
 				</div>

@@ -2,11 +2,12 @@ import { getCollection } from "astro:content";
 import { OGImageRoute } from "astro-og-canvas";
 import { SITE_DESCRIPTION } from "../../consts";
 
-const posts = await getCollection("blog");
+const posts = await getCollection("blog", (post) => !post.data.draft);
 
 const staticPages: Record<string, { title: string; description: string }> = {
-	"": { title: "metalops.dev", description: SITE_DESCRIPTION },
-	about: { title: "About", description: "About metalops.dev and the author" },
+	home: { title: "metalops", description: SITE_DESCRIPTION },
+	blog: { title: "Technical writing", description: "Infrastructure, systems engineering and practical research." },
+	about: { title: "About", description: "About metalops and the author" },
 	archive: { title: "Archive", description: "All blog posts" },
 	series: { title: "Series", description: "Blog post series" },
 	tags: { title: "Tags", description: "Browse posts by tag" },

@@ -1,0 +1,54 @@
+name: Sync public author identity
+
+on:
+    schedule:
+        - cron: "23 5 * * 1"
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: public-author-identity
+    cancel-in-progress: false
+
+jobs:
+    sync:
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+            pull-requests: write
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+              with:
+                  ref: main
+            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+              with:
+                  package-manager-cache: false
+                  node-version: "26.13.1"
+            - name: Validate and refresh identity snapshot
+              run: node scripts/sync-identity.mjs
+            - name: Propose identity update
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  if git diff --quiet -- src/config/identity.v1.json; then
+                    exit 0
+                  fi
+                  revision=$(node -p 'JSON.parse(require("fs").readFileSync("src/config/identity.v1.json","utf8")).revision')
+                  branch="automation/identity-v1-r${revision}"
+                  if [ "$(gh pr list --head "$branch" --state open --json number --jq 'length')" -gt 0 ]; then
+                    echo "An identity update PR is already open."
+                    exit 0
+                  fi
+                  if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
+                    echo "Existing update branch requires review: $branch"
+                    exit 1
+                  fi
+                  git switch -c "$branch"
+                  git config user.name "github-actions[bot]"
+                  git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+                  git add src/config/identity.v1.json
+                  git commit -m "chore(identity): sync public profile revision $revision"
+                  git push origin "$branch"
+                  gh pr create --base main --head "$branch" --title "Sync public author identity (revision $revision)" --body "Validated public identity update from adrianvillanueva.com. Review the snapshot diff and run the normal build and tests before merging. No automatic merge."

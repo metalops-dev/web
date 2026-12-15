@@ -4,13 +4,15 @@ import { siteConfig } from "../config/site";
 
 <aside class="newsletter">
 	<h3>Newsletter</h3>
-	<p>Get notified when I publish new posts. No spam.</p>
+	<p>Follow new technical articles by email or in your feed reader.</p>
 	<a href={siteConfig.substack.url} target="_blank" rel="noopener noreferrer" class="subscribe-btn">
 		Subscribe on Substack →
 	</a>
+	<a href="/rss.xml" class="rss-link">Follow via RSS</a>
 </aside>
 
 <style>
+	.rss-link { margin-left: 1rem; font-size: .85rem; }
 	.newsletter {
 		margin: 3rem 0;
 		padding: 1.75rem;

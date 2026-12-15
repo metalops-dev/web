@@ -31,13 +31,13 @@ const seriesList = Array.from(seriesMap.entries()).map(
 );
 
 const title = "Series";
-const description = "Multi-part blog series";
+const description = "Multi-part technical deep dives on systems and infrastructure engineering.";
 ---
 
 <!doctype html>
 <html lang="en">
 	<head>
-		<BaseHead title={title} description={description} />
+		<BaseHead title={title} description={description} noindex={seriesList.length === 0} />
 	</head>
 
 	<body>
