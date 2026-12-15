@@ -12,7 +12,12 @@ const files = walk(root);
 const pages = files.filter((file) => file.endsWith(".html"));
 const sitemap = files.filter((file) => /sitemap-\d+\.xml$/.test(file))
 	.map((file) => readFileSync(file, "utf8")).join("\n");
-assert.ok(sitemap.includes(origin), "Sitemap must use production origin");
+const sitemapLocs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].trim());
+assert.ok(sitemapLocs.length > 0, "Sitemap must contain at least one URL");
+for (const loc of sitemapLocs) {
+	const locUrl = new URL(loc);
+	assert.equal(locUrl.origin, origin, `Sitemap must use production origin: ${loc}`);
+}
 const metadata = (html, name) => {
 	const tag = [...html.matchAll(/<meta\b[^>]*>/gi)].map((m) => m[0])
 		.find((tag) => tag.includes(`property="${name}"`) || tag.includes(`name="${name}"`));
