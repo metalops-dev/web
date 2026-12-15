@@ -2,8 +2,12 @@ export const siteConfig = {
 	url: "https://metalops.dev",
 	name: "metalops.dev",
 	title: "metalops.dev",
+	alternateName: "MetalOps",
+	language: "en",
+	homeTitle: "MetalOps | Infrastructure & Systems Engineering",
+	defaultOgImage: "/og/home.png",
 	description:
-		"Independent infrastructure engineering, from bare metal to distributed systems. Technical writing and practical research for understandable, resilient systems.",
+		"Independent infrastructure engineering, from bare metal to distributed systems. Technical articles, practical research and reproducible systems investigations.",
 	author: {
 		name: "Adrian Villanueva",
 		url: "https://adrianvillanueva.com",
