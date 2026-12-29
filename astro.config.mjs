@@ -7,11 +7,11 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
 import expressiveCode from "astro-expressive-code";
 import icon from "astro-icon";
-import mermaid from "astro-mermaid";
 import robotsTxt from "astro-robots-txt";
 import { pluginLanguageBadge } from "expressive-code-language-badge";
 import rehypeExpressiveCode from "rehype-expressive-code";
 import compression from "vite-plugin-compression";
+import { rehypeMermaid } from "./src/plugins/rehype-mermaid.mjs";
 
 // https://astro.build/config
 export default defineConfig({
@@ -27,27 +27,34 @@ export default defineConfig({
 			useDarkModeMediaQuery: false,
 			styleOverrides: {
 				uiFontFamily:
-					'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial',
+					'"Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
 				codeFontFamily:
-					'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
+					'"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
 			},
 		}), // https://shiki.style/languages
 		mdx(),
 		sitemap({
-			// Series is currently a draft-only archive; restore sitemap inclusion when a series ships.
 			filter: (page) => {
 				const path = new URL(page).pathname.replace(/\/$/, "");
-				return !["/404", "/404.html", "/series"].includes(path) && !path.startsWith("/og/");
+				return (
+					!["/404", "/404.html"].includes(path) && !path.startsWith("/og/")
+				);
 			},
 		}),
-		mermaid(),
-		robotsTxt(),
+		robotsTxt({
+			// Wildcard allows search/AI-search discovery; training crawlers are explicitly opted out.
+			policy: [
+				{ userAgent: "*", allow: "/" },
+				{ userAgent: "GPTBot", disallow: "/" },
+				{ userAgent: "ClaudeBot", disallow: "/" },
+			],
+		}),
 		icon(),
 	],
 
 	markdown: {
 		processor: unified({
-			rehypePlugins: [rehypeExpressiveCode],
+			rehypePlugins: [rehypeMermaid, rehypeExpressiveCode],
 		}),
 	},
 

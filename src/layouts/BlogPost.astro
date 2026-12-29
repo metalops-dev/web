@@ -78,6 +78,8 @@ const readingTime = Math.ceil(wordCount / 200);
 				<header class="post-header">
 					<div class="meta">
 						<FormattedDate date={pubDate} />
+						<span class="sep"> † </span>
+						<span class="byline">By <a href="/about/" rel="author">{siteConfig.author.name}</a></span>
 						{updatedDate && (
 							<span class="updated">
 								 † updated <FormattedDate date={updatedDate} />
@@ -105,7 +107,7 @@ const readingTime = Math.ceil(wordCount / 200);
 					<p class="author-label">Written by</p>
 					<h2><a href={siteConfig.author.url} rel="author">{siteConfig.author.name}</a></h2>
 					<p>{siteConfig.author.jobTitle} working on data infrastructure, systems, and developer tooling.</p>
-					<a href={siteConfig.author.url}>More about Adrian <span aria-hidden="true">→</span></a>
+					<a href="/about/">More about Adrian <span aria-hidden="true">→</span></a>
 				</div>
 			</aside>
 			{related.length > 0 && (
@@ -160,6 +162,14 @@ const readingTime = Math.ceil(wordCount / 200);
 		align-items: center;
 		gap: 0.125rem;
 	}
+	.byline a {
+		color: var(--muted);
+		border-bottom-color: var(--border);
+	}
+	.byline a:hover {
+		color: var(--accent);
+		border-bottom-color: var(--accent);
+	}
 	.sep {
 		margin: 0 0.25rem;
 		opacity: 0.4;
@@ -182,6 +192,21 @@ const readingTime = Math.ceil(wordCount / 200);
 	}
 	.prose :global(img) {
 		margin: 1.5rem 0;
+	}
+	.prose :global(pre.mermaid) {
+		display: flex;
+		justify-content: center;
+		margin: 2rem 0;
+		padding: 1rem;
+		background: transparent;
+		border: none;
+		box-shadow: none;
+		overflow-x: auto;
+		line-height: 1.4;
+	}
+	.prose :global(pre.mermaid svg) {
+		max-width: 100%;
+		height: auto;
 	}
 	.related-posts {
 		margin-top: 2rem;
@@ -249,16 +274,6 @@ const readingTime = Math.ceil(wordCount / 200);
 		}
 	}
 
-	/* Hide duplicate h1 from MDX content since layout already renders it */
-	.prose :global(h1:first-child) {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip: rect(0, 0, 0, 0);
-		white-space: nowrap;
-	}
-
 	/* Reading progress bar */
 	.reading-progress {
 		position: fixed;
@@ -271,6 +286,93 @@ const readingTime = Math.ceil(wordCount / 200);
 		transition: width 0.1s linear;
 	}
 </style>
+
+<script>
+	const mermaidThemes = {
+		light: {
+			background: "#f5f0e6",
+			primaryColor: "#ede5d9",
+			primaryTextColor: "#2d1f1a",
+			primaryBorderColor: "#6b2d5b",
+			lineColor: "#6b2d5b",
+			secondaryColor: "#e8e0d4",
+			tertiaryColor: "#f5f0e6",
+			edgeLabelBackground: "#f5f0e6",
+			clusterBkg: "#ede5d9",
+			clusterBorder: "#d4c9b8",
+			noteBkgColor: "#ede5d9",
+			noteTextColor: "#2d1f1a",
+			noteBorderColor: "#6b2d5b",
+		},
+		dark: {
+			background: "#080308",
+			primaryColor: "#120714",
+			primaryTextColor: "#ddd5dd",
+			primaryBorderColor: "#c183d0",
+			lineColor: "#c183d0",
+			secondaryColor: "#120814",
+			tertiaryColor: "#080308",
+			edgeLabelBackground: "#080308",
+			clusterBkg: "#120714",
+			clusterBorder: "#49364c",
+			noteBkgColor: "#120714",
+			noteTextColor: "#ddd5dd",
+			noteBorderColor: "#c183d0",
+		},
+	};
+
+	let mermaidRunning = false;
+	let mermaidRerun = false;
+
+	async function renderMermaid() {
+		const diagrams = Array.from(document.querySelectorAll<HTMLElement>("pre.mermaid"));
+		if (diagrams.length === 0) return;
+		if (mermaidRunning) {
+			mermaidRerun = true;
+			return;
+		}
+		mermaidRunning = true;
+		try {
+			const { default: mermaid } = await import("mermaid");
+			do {
+				mermaidRerun = false;
+				const dark = document.documentElement.classList.contains("dark-mode");
+				mermaid.initialize({
+					startOnLoad: false,
+					securityLevel: "strict",
+					theme: "base",
+					fontFamily: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+					themeVariables: dark ? mermaidThemes.dark : mermaidThemes.light,
+				});
+				for (const diagram of diagrams) {
+					if (!diagram.dataset.source) {
+						diagram.dataset.source = diagram.textContent ?? "";
+					}
+					const id = `mermaid-${Math.random().toString(36).slice(2, 11)}`;
+					try {
+						const { svg } = await mermaid.render(id, diagram.dataset.source);
+						diagram.innerHTML = svg;
+						diagram.dataset.processed = "true";
+					} catch (error) {
+						console.error("Mermaid render failed:", error);
+					}
+				}
+			} while (mermaidRerun);
+		} finally {
+			mermaidRunning = false;
+		}
+	}
+
+	function initMermaid() {
+		if (document.querySelector("pre.mermaid")) void renderMermaid();
+	}
+
+	initMermaid();
+	document.addEventListener("astro:after-swap", initMermaid);
+	new MutationObserver(() => {
+		if (document.querySelector("pre.mermaid")) void renderMermaid();
+	}).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+</script>
 
 <script>
 	function initProgressBar() {

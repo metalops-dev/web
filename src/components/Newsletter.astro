@@ -4,7 +4,7 @@ import { siteConfig } from "../config/site";
 
 <aside class="newsletter">
 	<h3>Newsletter</h3>
-	<p>Follow new technical articles by email or in your feed reader.</p>
+	<p>New infrastructure and systems deep dives, roughly monthly. No spam.</p>
 	<a href={siteConfig.substack.url} target="_blank" rel="noopener noreferrer" class="subscribe-btn">
 		Subscribe on Substack →
 	</a>
@@ -61,47 +61,11 @@ import { siteConfig } from "../config/site";
 		border-radius: var(--radius, 6px);
 		border: none;
 		border-bottom: none;
-		position: relative;
-		overflow: hidden;
-		transition: background 0.2s, transform 0.15s;
-	}
-	.subscribe-btn::after {
-		content: "";
-		position: absolute;
-		inset: 0;
-		background: linear-gradient(
-			105deg,
-			transparent 40%,
-			rgba(255, 255, 255, 0.3) 50%,
-			transparent 60%
-		);
-		pointer-events: none;
-		opacity: 0;
+		transition: background 0.2s;
 	}
 	.subscribe-btn:hover {
 		background: var(--accent-light);
 		color: white;
-		transform: translateY(-1px);
 		border-bottom: none;
-	}
-	.subscribe-btn:hover::after {
-		animation: sheen 0.7s ease-in-out forwards;
-	}
-
-	@keyframes sheen {
-		0% {
-			transform: translateX(-100%);
-			opacity: 0;
-		}
-		10% {
-			opacity: 1;
-		}
-		90% {
-			opacity: 1;
-		}
-		100% {
-			transform: translateX(100%);
-			opacity: 0;
-		}
 	}
 </style>
