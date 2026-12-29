@@ -16,7 +16,6 @@ export const siteConfig = {
 		id: person.id,
 		jobTitle: person.jobTitle,
 		profiles: person.profiles,
-		email: "av@metalops.dev",
 		github: new URL(person.profiles.github).pathname.slice(1),
 	},
 	analytics: {
