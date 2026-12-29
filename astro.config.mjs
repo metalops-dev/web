@@ -7,11 +7,11 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
 import expressiveCode from "astro-expressive-code";
 import icon from "astro-icon";
-import mermaid from "astro-mermaid";
 import robotsTxt from "astro-robots-txt";
 import { pluginLanguageBadge } from "expressive-code-language-badge";
 import rehypeExpressiveCode from "rehype-expressive-code";
 import compression from "vite-plugin-compression";
+import { rehypeMermaid } from "./src/plugins/rehype-mermaid.mjs";
 
 // https://astro.build/config
 export default defineConfig({
@@ -41,7 +41,6 @@ export default defineConfig({
 				);
 			},
 		}),
-		mermaid(),
 		robotsTxt({
 			// Wildcard allows search/AI-search discovery; training crawlers are explicitly opted out.
 			policy: [
@@ -55,7 +54,7 @@ export default defineConfig({
 
 	markdown: {
 		processor: unified({
-			rehypePlugins: [rehypeExpressiveCode],
+			rehypePlugins: [rehypeMermaid, rehypeExpressiveCode],
 		}),
 	},
 
