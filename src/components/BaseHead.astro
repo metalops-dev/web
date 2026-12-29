@@ -1,9 +1,9 @@
 ---
 import "../styles/global.css";
-import { siteConfig } from "../config/site";
 import { personSchema } from "../config/identity";
+import { serializeJsonLd, socialImagePath } from "../config/seo";
+import { siteConfig } from "../config/site";
 import { SITE_DESCRIPTION, SITE_TITLE } from "../consts";
-import { socialImagePath, serializeJsonLd } from "../config/seo";
 
 interface Props {
 	title: string;
@@ -16,8 +16,8 @@ interface Props {
 	noindex?: boolean;
 }
 
-const path = Astro.url.pathname.replace(/\/$/, '') || '/';
-const canonicalURL = new URL(path === '/' ? '/' : `${path}/`, Astro.site);
+const path = Astro.url.pathname.replace(/\/$/, "") || "/";
+const canonicalURL = new URL(path === "/" ? "/" : `${path}/`, Astro.site);
 
 const {
 	title,
@@ -30,8 +30,14 @@ const {
 	noindex = false,
 } = Astro.props;
 
-const ogImageURL = new URL(image ?? (noindex ? siteConfig.defaultOgImage : socialImagePath(path)), Astro.site).toString();
-const pageTitle = path === "/" || title.endsWith(` | ${SITE_TITLE}`) ? title : `${title} | ${SITE_TITLE}`;
+const ogImageURL = new URL(
+	image ?? (noindex ? siteConfig.defaultOgImage : socialImagePath(path)),
+	Astro.site,
+).toString();
+const pageTitle =
+	path === "/" || title.endsWith(` | ${SITE_TITLE}`)
+		? title
+		: `${title} | ${SITE_TITLE}`;
 
 const websiteId = new URL("/#website", Astro.site).href;
 const jsonLd =
@@ -39,15 +45,14 @@ const jsonLd =
 		? {
 				"@context": "https://schema.org",
 				"@type": "BlogPosting",
-				"inLanguage": siteConfig.language,
-				"isPartOf": { "@id": websiteId },
+				inLanguage: siteConfig.language,
+				isPartOf: { "@id": websiteId },
 				headline: title,
 				description: description,
 				image: ogImageURL,
 				url: canonicalURL,
 				datePublished: publishedTime?.toISOString(),
-				dateModified:
-					modifiedTime?.toISOString(),
+				dateModified: modifiedTime?.toISOString(),
 				author: personSchema,
 				publisher: { "@id": personSchema["@id"] },
 				keywords: tags.join(", "),
@@ -155,9 +160,9 @@ if (pathSegments.length > 0) {
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="sitemap" href="/sitemap-index.xml" />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&display=swap" rel="stylesheet" />
+<link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin.woff2" crossorigin />
+<link rel="preload" as="font" type="font/woff2" href="/fonts/cinzel-latin.woff2" crossorigin />
+<link rel="preload" as="font" type="font/woff2" href="/fonts/jetbrains-mono-latin.woff2" crossorigin />
 <link
 	rel="alternate"
 	type="application/rss+xml"

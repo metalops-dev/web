@@ -6,7 +6,7 @@ export const siteConfig = {
 	title: "metalops",
 	alternateName: "metalops.dev",
 	language: "en",
-	homeTitle: "metalops | Infrastructure & Systems Engineering",
+	homeTitle: "Infrastructure & Systems Engineering | metalops",
 	defaultOgImage: "/og/home.png",
 	description:
 		"Independent infrastructure engineering, from bare metal to distributed systems. Technical articles, practical research and reproducible systems investigations.",

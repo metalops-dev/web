@@ -78,6 +78,8 @@ const readingTime = Math.ceil(wordCount / 200);
 				<header class="post-header">
 					<div class="meta">
 						<FormattedDate date={pubDate} />
+						<span class="sep"> † </span>
+						<span class="byline">By <a href="/about/" rel="author">{siteConfig.author.name}</a></span>
 						{updatedDate && (
 							<span class="updated">
 								 † updated <FormattedDate date={updatedDate} />
@@ -105,7 +107,7 @@ const readingTime = Math.ceil(wordCount / 200);
 					<p class="author-label">Written by</p>
 					<h2><a href={siteConfig.author.url} rel="author">{siteConfig.author.name}</a></h2>
 					<p>{siteConfig.author.jobTitle} working on data infrastructure, systems, and developer tooling.</p>
-					<a href={siteConfig.author.url}>More about Adrian <span aria-hidden="true">→</span></a>
+					<a href="/about/">More about Adrian <span aria-hidden="true">→</span></a>
 				</div>
 			</aside>
 			{related.length > 0 && (
@@ -159,6 +161,14 @@ const readingTime = Math.ceil(wordCount / 200);
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 0.125rem;
+	}
+	.byline a {
+		color: var(--muted);
+		border-bottom-color: var(--border);
+	}
+	.byline a:hover {
+		color: var(--accent);
+		border-bottom-color: var(--accent);
 	}
 	.sep {
 		margin: 0 0.25rem;
@@ -247,16 +257,6 @@ const readingTime = Math.ceil(wordCount / 200);
 			gap: 0.75rem;
 			padding: 1rem;
 		}
-	}
-
-	/* Hide duplicate h1 from MDX content since layout already renders it */
-	.prose :global(h1:first-child) {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip: rect(0, 0, 0, 0);
-		white-space: nowrap;
 	}
 
 	/* Reading progress bar */
