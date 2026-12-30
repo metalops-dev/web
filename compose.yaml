@@ -4,9 +4,8 @@ services:
     restart: unless-stopped
     networks:
       - proxy
-    ports:
-      - target: 80
-        mode: ingress
+    expose:
+      - 80
     labels:
       - traefik.enable=true
       - traefik.http.middlewares.metalops-redirect-https.redirectscheme.scheme=https
