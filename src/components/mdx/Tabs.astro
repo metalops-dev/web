@@ -83,20 +83,20 @@ const tabId = `tabs-${Math.random().toString(36).slice(2, 9)}`;
 		background: var(--bg);
 	}
 
-	.tabs-content :global(.tab-panel) {
+	.tabs-content > :global(*) {
 		display: none;
 		padding: 1.25rem;
 	}
 
-	.tabs-content :global(.tab-panel:first-child) {
+	.tabs-content > :global(*:first-child) {
 		display: block;
 	}
 
-	.tabs-content :global(.tab-panel p:first-child) {
+	.tabs-content > :global(* p:first-child) {
 		margin-top: 0;
 	}
 
-	.tabs-content :global(.tab-panel p:last-child) {
+	.tabs-content > :global(* p:last-child) {
 		margin-bottom: 0;
 	}
 </style>
@@ -108,6 +108,13 @@ const tabId = `tabs-${Math.random().toString(36).slice(2, 9)}`;
 			const tabId = tabs.getAttribute("data-tabs-id");
 			if (!tabId) return;
 
+			const panels = tabs.querySelectorAll<HTMLElement>(".tabs-content > *");
+			panels.forEach((panel, index) => {
+				panel.id = `${tabId}-panel-${index}`;
+				panel.setAttribute("role", "tabpanel");
+				panel.setAttribute("aria-labelledby", `${tabId}-tab-${index}`);
+			});
+
 			buttons.forEach((button, index) => {
 				button.addEventListener("click", () => {
 					buttons.forEach((btn, i) => {
@@ -115,9 +122,8 @@ const tabId = `tabs-${Math.random().toString(36).slice(2, 9)}`;
 						btn.setAttribute("aria-selected", i === index ? "true" : "false");
 					});
 
-					const panels = tabs.querySelectorAll(".tab-panel");
 					panels.forEach((panel, i) => {
-						(panel as HTMLElement).style.display = i === index ? "block" : "none";
+						panel.style.display = i === index ? "block" : "none";
 					});
 				});
 

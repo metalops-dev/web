@@ -1,0 +1,445 @@
+---
+title: "Splitting Domains Over Tailscale With One Traefik"
+description: "Keep public sites on the open internet while exposing selected admin hostnames only over Tailscale, with the same domains, valid HTTPS, HTTP-01 certificates, and one Traefik instance."
+pubDate: 2026-12-30
+draft: true
+tags: ["traefik", "tailscale", "devops", "security"]
+---
+
+import Callout from "../../components/mdx/Callout.astro";
+import CodeFile from "../../components/mdx/CodeFile.astro";
+import Comparison from "../../components/mdx/Comparison.astro";
+import Steps from "../../components/mdx/Steps.astro";
+import Details from "../../components/mdx/Details.astro";
+import Tabs from "../../components/mdx/Tabs.astro";
+
+Most homelab setups end up needing the same split: a few services should be reachable from anywhere, and a handful of admin panels should not be on the public internet at all. The usual answers are "put a second reverse proxy on the tailnet" or "wrap everything in an SSO proxy and hope". Both add moving parts, and both create a second place where certificates, routing and auth live.
+
+This is a write-up of the setup I ended up with: **one Traefik instance**, public entrypoints bound to the public addresses, a private entrypoint reachable only through Tailscale, split DNS that sends only selected domains over the tailnet, and the existing Let's Encrypt HTTP-01 resolver left untouched.
+
+## Requirements
+
+- One Traefik for both public and private services.
+- Public services keep working as before.
+- Private admin hostnames keep their real domains (`grafana.example.com`, `admin.example.com`) and standard HTTPS port 443.
+- Private hostnames are reachable only through Tailscale, not by resolving the public IP or sending a spoofed Host header.
+- Public requests to private hostnames return a 404, with a friendly error page.
+- No new certificate mechanism, no DNS-01 API token, no second proxy.
+- Local development keeps `/admin`; production moves the admin panel to an admin subdomain guarded by the app itself.
+
+## Architecture
+
+```mermaid
+flowchart TB
+  subgraph clients["Clients"]
+    direction LR
+    browser["Browser"]
+    laptop["Laptop / phone on tailnet"]
+  end
+
+  subgraph vps["VPS"]
+    direction TB
+    subgraph host["host network namespace"]
+      direction LR
+      coredns["CoreDNS<br/>tailscale0:53"]
+      tailscaled["tailscaled<br/>100.64.0.10:443"]
+      magicdns["Tailscale local resolver<br/>100.100.100.100"]
+    end
+
+    subgraph traefik["Traefik container"]
+      direction LR
+      publicEP["https :443<br/>public entrypoint"]
+      privateEP["tailscale :8443<br/>private entrypoint"]
+    end
+
+    subgraph routing["Routing"]
+      direction LR
+      publicRouters["public routers"]
+      denied["catch-all<br/>error-pages 404"]
+      privateRouters["private routers<br/>tailnet-only guard"]
+    end
+
+    publicSite["Public site"]
+    adminPanel["Admin panel"]
+  end
+
+  browser -->|"HTTPS admin.example.com<br/>public DNS returns 203.0.113.10"| publicEP
+  publicEP --> publicRouters --> publicSite
+  publicEP -->|"no public router"| denied
+
+  laptop -->|"DNS query *.example.com<br/>CoreDNS returns CNAME + A 100.64.0.10"| coredns
+  coredns -->|"forward ts.net"| magicdns
+  laptop -->|"TCP 443 to 100.64.0.10"| tailscaled
+  tailscaled -->|"raw TCP + PROXY protocol v2"| privateEP
+  privateEP --> privateRouters --> adminPanel
+```
+
+Both request paths share the same Traefik process:
+
+1. **Public path:** the browser resolves `admin.example.com` to the public IP and connects to port 443. Traefik's public entrypoint has no router for private hostnames, so the low-priority catch-all answers with the error-pages 404.
+2. **Tailnet path:** the laptop's split DNS sends `*.example.com` queries to CoreDNS, which answers private hostnames with a CNAME and the tailnet A record (`100.64.0.10`). The client connects to `100.64.0.10:443`; tailscaled forwards the raw TCP stream with a PROXY v2 header to the loopback-only private entrypoint; the private router checks the tailnet-only middleware and reaches the admin panel.
+
+
+The interesting part is that both entrypoints are the **same Traefik process**. The public one is bound to the VPS public IPv4/IPv6 addresses. The private one is published only on `127.0.0.1:8443`; nothing on the public interface knows it exists. `tailscaled` owns the node's tailnet addresses on port 443 and forwards raw TCP to that loopback port.
+
+<Callout type="note" title="TLS is still Traefik's job">
+  Tailscale Serve is used only as a raw TCP forwarder here, not as an HTTPS terminator.
+  Custom domains keep their own Let's Encrypt certificates, terminated by Traefik exactly
+  like public services. Tailscale's `*.ts.net` certificates are never involved.
+</Callout>
+
+## Why not a second reverse proxy?
+
+<Comparison beforeLabel="Separate tailnet proxy" afterLabel="Single Traefik, private entrypoint">
+
+<Fragment slot="before">
+- A second Traefik/Caddy with its own config and certificate store
+- Another service to patch and monitor
+- Public and private routing rules drift apart
+- Still needs DNS or hosts overrides for custom domains
+</Fragment>
+
+<Fragment slot="after">
+- One config, one ACME resolver, one set of middlewares
+- Private vs public is an entrypoint choice per router
+- Reusable `private-admin` middleware chain
+- The `ts.net` option stays available if a service only needs a tailnet URL
+</Fragment>
+
+</Comparison>
+
+The trade-off is that both entrypoints share a configuration, so a mistake in a private router can expose a service if it is attached to the public entrypoint. That is why the design has two independent layers: the private listener (network isolation) and a reusable `ipAllowList` middleware (backstop).
+
+## The pieces
+
+### 1. Traefik: public and private entrypoints
+
+The public entrypoints must bind the **specific public addresses**, not `0.0.0.0` or `[::]`. Binding the wildcard would occupy the tailnet addresses on port 443 and fight tailscaled for them.
+
+```yaml
+entryPoints:
+  http:
+    address: ":80"
+    http:
+      redirections:
+        entryPoint:
+          to: https
+          scheme: https
+          permanent: true
+  https:
+    address: ":443"
+  tailscale:
+    address: ":8443"
+    proxyProtocol:
+      trustedIPs:
+        - "127.0.0.1"
+        - "::1"
+        - "172.17.0.1" # Docker bridge gateway; see "Docker SNAT" below
+```
+
+Public routers keep using `entrypoints=https`. Private routers use `entrypoints=tailscale` and never appear on `https`. The private entrypoint is published only on `127.0.0.1:8443`:
+
+```yaml
+ports:
+  - target: 80
+    host_ip: 203.0.113.10
+    published: 80
+  - target: 443
+    host_ip: 203.0.113.10
+    published: 443
+  - target: 8443
+    host_ip: 127.0.0.1
+    published: 8443
+```
+
+<Callout type="warning" title="IPv6 counts">
+  If the host has a public IPv6 address, publish the public entrypoints on that address too
+  (and add AAAA records in public DNS). Do not fall back to a wildcard bind.
+</Callout>
+
+### 2. Tailscale: kernel networking + raw TCP forward
+
+The Tailscale container runs in the host network namespace with `/dev/net/tun` and `NET_ADMIN`, and **`TS_USERSPACE=false`**, which cost me a crash-loop. In userspace mode there is no `tailscale0` interface on the host, so CoreDNS cannot bind to it and `tailscale serve` only exists inside the netstack.
+
+```yaml
+services:
+  tailscale:
+    image: tailscale/tailscale:v1.106.6
+    network_mode: host
+    cap_add: ["NET_ADMIN", "NET_RAW"]
+    devices: ["/dev/net/tun:/dev/net/tun"]
+    environment:
+      - TS_USERSPACE=false
+      - TS_STATE_DIR=/var/lib/tailscale
+      - TS_HOSTNAME=vps
+      - TS_ACCEPT_DNS=false
+      - TS_SERVE_CONFIG=/config/serve.json
+    volumes:
+      - /mnt/tailscale:/var/lib/tailscale
+      - ./serve.json:/config/serve.json:ro
+```
+
+`serve.json` forwards port 443 to the Traefik private entrypoint and sends **PROXY protocol v2** so Traefik still sees the real tailnet client IP:
+
+```json
+{
+  "TCP": {
+    "443": {
+      "TCPForward": "127.0.0.1:8443",
+      "ProxyProtocol": 2
+    }
+  }
+}
+```
+
+No host Tailscale IP appears in any config. If the node's `100.x` address changes after a re-registration, none of these files change, the tailnet DNS name and the interface do the work.
+
+<Details summary="Why PROXY protocol instead of trusting the loopback socket?">
+  Traefik's private entrypoint is only reachable from `127.0.0.1:8443`, but the
+  `private-admin` middleware checks the client source IP. Without PROXY protocol,
+  every tailnet request would look like it came from the loopback or Docker gateway
+  and be rejected. Tailscale Serve adds a PROXY v2 header with the real tailnet
+  address; Traefik trusts it only from the loopback and the Docker bridge gateway.
+</Details>
+
+<Callout type="warning" title="Docker SNAT on loopback publishes">
+  Publishing a port on `127.0.0.1` is still a Docker DNAT rule. The packet reaches
+  the Traefik container from the bridge gateway (for example `172.17.0.1`), not
+  from `127.0.0.1`. That gateway has to be in `proxyProtocol.trustedIPs`, or
+  Traefik ignores the PROXY header and sees the gateway address instead of the
+  tailnet client. Discover the exact gateway with
+  `docker inspect <traefik-container> --format '{{range .NetworkSettings.Networks}}{{.Gateway}} {{end}}'`.
+</Callout>
+
+### 3. Split DNS with CoreDNS
+
+Public DNS for private admin hostnames still points at the public IP. That is intentional: it gives the public entrypoint a valid TLS certificate to serve a 404 over, and it lets Let's Encrypt's HTTP-01 challenge validate through the public `http` entrypoint.
+
+Tailnet clients should resolve those hostnames to the node's tailnet address instead. Tailscale's split DNS can point a domain at a custom nameserver, but it only accepts an **IP**, not custom records. A tiny CoreDNS instance fills that gap:
+
+How CoreDNS decides:
+
+```mermaid
+flowchart TB
+  client["Tailnet client<br/>asks for admin.example.com"]
+  split["Tailscale split DNS<br/>*.example.com → 100.64.0.10"]
+
+  subgraph coredns["CoreDNS on tailscale0:53 (100.64.0.10)"]
+    template{"matches private<br/>template regex?"}
+    cname["Answer CNAME<br/>vps.tailnet.ts.net"]
+    forward["forward . 1.1.1.1<br/>and 1.0.0.1"]
+  end
+
+  magic["Tailscale local resolver<br/>100.100.100.100 (MagicDNS)"]
+  public["Public DNS"]
+  answer["Combined answer:<br/>CNAME + A 100.64.0.10"]
+
+  client --> split --> template
+  template -->|"yes: admin.example.com"| cname
+  cname -->|"resolve target: forward ts.net"| magic
+  magic -->|"A 100.64.0.10"| answer
+  template -->|"no: public name"| forward --> public --> answer
+  answer --> client
+```
+
+The template only answers the selected private hostnames; every other name, including public records under the same domain, is forwarded to the public resolvers. The A record is never stored in the Corefile: CoreDNS asks Tailscale's local MagicDNS resolver for the node's current address and returns it together with the CNAME, so stub resolvers do not have to chase the CNAME themselves.
+
+```txt
+.:53 {
+    bind tailscale0
+
+    template IN ANY example.com {
+        match "^(grafana|admin)\.example\.com\.$"
+        answer "{{ .Name }} 60 IN CNAME vps.tailnet.ts.net."
+        fallthrough
+    }
+
+    # Resolve the CNAME target through Tailscale's local resolver so answers
+    # include the A record too (Windows will not chase a CNAME-only answer).
+    forward ts.net 100.100.100.100
+    forward . 1.1.1.1 1.0.0.1
+    cache 30
+}
+```
+
+CoreDNS listens only on `tailscale0:53`, and Tailscale admin has a restricted nameserver for `example.com` pointing at the node's tailnet IP (`100.64.0.10`). That IP is the only address typed into the Tailscale console, and the only thing to update if the node is ever re-registered. The host firewall needs an explicit allow for the host-networked resolver:
+
+```sh
+sudo ufw allow in on tailscale0 to any port 53 proto udp
+sudo ufw allow in on tailscale0 to any port 53 proto tcp
+```
+
+<Callout type="tip" title="Forwarding MagicDNS">
+  The CoreDNS `template` plugin can append the A record for a CNAME target, but only
+  if the next plugin can resolve that target. `forward ts.net 100.100.100.100`
+  sends the target lookup to Tailscale's local resolver, so `admin.example.com`
+  comes back as a complete CNAME + A `100.64.0.10` answer in one response.
+</Callout>
+
+### 4. Private routers and the reusable middleware
+
+A private service needs a router on the private entrypoint, the usual TLS resolver, and one shared middleware reference:
+
+```yaml
+labels:
+  - "traefik.enable=true"
+  - "traefik.docker.network=proxy"
+  - "traefik.http.routers.admin-private.rule=Host(`admin.example.com`)"
+  - "traefik.http.routers.admin-private.entrypoints=tailscale"
+  - "traefik.http.routers.admin-private.tls=true"
+  - "traefik.http.routers.admin-private.tls.certresolver=letsencrypt"
+  - "traefik.http.routers.admin-private.middlewares=private-admin@file"
+  - "traefik.http.services.admin.loadbalancer.server.port=3000"
+```
+
+`private-admin` lives in Traefik's file provider and is reused by every private router:
+
+```yaml
+http:
+  middlewares:
+    tailnet-only:
+      ipAllowList:
+        sourceRange:
+          - "100.64.0.0/10"
+          - "fd7a:115c:a1e0::/48"
+        rejectStatusCode: 404
+    private-admin:
+      chain:
+        middlewares:
+          - tailnet-only
+          - secHeaders
+```
+
+The primary boundary is still the entrypoint: a public request cannot reach a router that only exists on `tailscale`. The middleware is the backstop for the day someone attaches a private router to the wrong entrypoint. Note the IPv6 ULA range as well, Tailscale devices may connect over `fd7a:115c:a1e0::/48` rather than IPv4.
+
+### 5. Public requests get the error page, not a 404 wall
+
+Instead of maintaining a list of private hostnames on the public entrypoint, a low-priority catch-all router handles every unmatched host:
+
+```yaml
+http:
+  routers:
+    private-public-denied:
+      entryPoints:
+        - https
+      rule: HostRegexp(`.+`)
+      priority: 1
+      service: blocked-noop
+      middlewares:
+        - error-pages-middleware@docker
+        - public-deny
+      tls: {}
+  middlewares:
+    public-deny:
+      ipAllowList:
+        sourceRange:
+          - "192.0.2.0/24" # TEST-NET-1, never a real client
+        rejectStatusCode: 404
+```
+
+Real public routers win by priority. Anything else, private hostnames included, falls through to `public-deny`, which always returns 404. `error-pages-middleware` wraps that rejection and serves the error-pages service (the cats template, because of course), preserving the 404 status. The certificate is the one the private router already requested via HTTP-01; Traefik serves it from its default TLS store for the SNI handshake.
+
+<Callout type="note">
+  No per-host list to maintain. Adding a private host is: a CoreDNS `match` entry, the
+  private router labels, and a public DNS record pointing at the VPS so HTTP-01 works.
+</Callout>
+
+### 6. The app layer: share the hostname, guard the admin panel
+
+A reverse proxy can only route by hostname/port. If one application serves both the public site and `/admin`, as Payload CMS does, the public hostname still reaches that application. Blocking `/admin` at the proxy is brittle: the admin's REST and auth endpoints live under `/api/*` and change between versions.
+
+The cleaner fix is a host guard in the app itself:
+
+- `ADMIN_HOST` is set in production (for example `admin.example.com`).
+- On `ADMIN_HOST`: everything is allowed, and `/` redirects to `/admin/`.
+- On the public hostname in production: `/admin*` is redirected to `https://<ADMIN_HOST>/admin/`, `/api/*` is blocked except the public allowlist (media files, forms, comments, health), and the rest of the site works normally.
+- In local development (`localhost` or non-production): `/admin` stays available.
+
+<Tabs titles={["Public host", "Admin host", "Local development"]}>
+  <div label="Public host">
+    ```text
+    example.com/              -> 200 public site
+    example.com/admin/        -> 308 to admin.example.com/admin/
+    example.com/api/users/... -> 404
+    example.com/api/media/... -> 200
+    ```
+  </div>
+  <div label="Admin host">
+    ```text
+    admin.example.com/        -> 308 to /admin/
+    admin.example.com/admin/  -> 200 Payload admin (over tailnet only)
+    ```
+  </div>
+  <div label="Local development">
+    ```text
+    localhost:3000/           -> public site
+    localhost:3000/admin      -> admin panel
+    ```
+  </div>
+</Tabs>
+
+<Callout type="warning" title="DNS alone is not the boundary">
+  The admin hostname resolves to the public IP for public resolvers as well, that is
+  needed for HTTP-01 and the 404. What makes it tailnet-only is the private entrypoint
+  and the tailnet-only listener. A public client can query the name, get the public
+  404, and never reach the app.
+</Callout>
+
+## Optional: raw TCP services through the same pattern
+
+The same private entrypoint idea works for non-HTTP services such as PostgreSQL. Tailscale Serve forwards `100.x:5432` with PROXY protocol to a loopback-published Traefik TCP entrypoint (`127.0.0.1:5433`), a TCP `ipAllowList` middleware enforces the tailnet ranges, and Traefik routes the raw stream to `postgres:5432` on an internal Docker network. Nothing binds the public interface, and the client connects with `psql "host=vps.tailnet.ts.net port=5432 ..."`.
+
+## Deployment order and gotchas
+
+<Steps title="Bringing it up">
+
+<div>
+### Apply Traefik first
+
+Traefik must stop binding wildcard `0.0.0.0/[::]:443` before tailscaled can own the tailnet addresses on 443. Deploy the entrypoint/middleware changes before (or together with) the Tailscale stack.
+</div>
+
+<div>
+### Start Tailscale, then CoreDNS
+
+CoreDNS depends on the `tailscale0` interface, so health-gate it on the Tailscale container. If CoreDNS starts first it will crash-loop until `tailscale0` exists.
+</div>
+
+<div>
+### Add the split-DNS nameserver in Tailscale admin
+
+Restricted nameserver per private domain → the node's tailnet IP. Keep this in Split DNS, not Global nameservers; Global would send all tailnet DNS through the VPS.
+</div>
+
+<div>
+### Keep public DNS records pointing at the VPS
+
+Every private hostname still needs a public A/AAAA record for HTTP-01 renewal and the public 404. Point it at the Tailscale IP instead and HTTP-01 fails (that is where DNS-01 and a Cloudflare token would enter the picture, which is avoidable here).
+</div>
+
+<div>
+### Flush client DNS after the change
+
+A cached public answer makes the browser hit the public 404. On Windows: `ipconfig /flushdns`; on macOS: `sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder`.
+</div>
+
+</Steps>
+
+A few things that bit me along the way:
+
+- **`no-new-privileges` breaks CoreDNS's port-53 binding.** The official image runs as a non-root user with a file capability; hardening options that block capability gain will stop it from binding 53.
+- **CoreDNS does not reload its Corefile on its own.** After a GitOps sync changes the file, restart the container or send a reload signal.
+- **Tailscale key expiry.** Disable key expiry for the server node and back up `/mnt/tailscale` with the rest of your state; re-registration is the only time the tailnet IP changes.
+- **Firewall rules apply to host-network listeners.** Docker's port-publish bypass does not cover `bind tailscale0:53` or the tailnet listener on 443/5432, so allow those ports on `tailscale0` explicitly.
+- **Browser DoH bypasses split DNS.** If a client has "secure DNS" enabled and the resolver ignores Tailscale's, the hostname goes public. Test with `Resolve-DnsName` or `dscacheutil` before blaming the server.
+
+## What this does not solve
+
+- It is still one VPS. Traefik, CoreDNS and tailscaled are single points of failure for admin access; the public site stays up only as long as Traefik does.
+- Anyone on the tailnet can reach the private entrypoint (unless you add Tailscale ACL grants). For personal tailnets that is usually fine; for shared tailnets, add grants per user/device and port.
+- Split DNS requires the client to use Tailscale DNS. A managed machine with a third-party DoH policy or disabled Tailscale DNS will need a hosts entry or a policy change.
+- If you are willing to give up custom domains for the admin UIs, Tailscale Serve's `*.ts.net` HTTPS URLs are simpler, with no CoreDNS, no split DNS, and no private entrypoint. The design above exists to keep the real domains and the existing certificate flow.
+
+---
+
+If you want to replicate this: start with a single private host (one admin panel), confirm the tailnet answer with `dig @100.64.0.10`, then move the rest. The DNS half is the part that surprises clients; the proxy half is just three extra labels.
