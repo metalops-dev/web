@@ -1,5 +1,5 @@
 # Building stage
-FROM node:26.13.1-bookworm-slim AS builder
+FROM node:26.15.1-bookworm-slim AS builder
 ENV NODE_OPTIONS="--max-old-space-size=6144"
 
 RUN npm install --global pnpm@latest
@@ -16,7 +16,7 @@ COPY . .
 RUN pnpm build
 
 # Production Stage
-FROM nginx:1.31.10 AS production
+FROM nginx:1.31.11 AS production
 COPY infra/nginx.conf /etc/nginx/nginx.conf
 COPY --from=builder /app/dist /usr/share/nginx/html
 EXPOSE 80
